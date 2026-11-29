@@ -19,9 +19,9 @@ import datetime as dt
 import html
 import json
 import os
+import re
 import subprocess
 import sys
-import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -184,9 +184,9 @@ def collect() -> dict:
     stars = sum(r["stargazers_count"] for r in own_repos)
 
     avatar_url = user["avatar_url"]
-    avatar_b64 = base64.b64encode(download_bytes(avatar_url)).decode()
-    mime = "image/png"
     raw = download_bytes(avatar_url)
+    avatar_b64 = base64.b64encode(raw).decode()
+    mime = "image/png"
     if raw[:2] == b"\xff\xd8":
         mime = "image/jpeg"
     elif raw[:4] == b"RIFF":
@@ -530,7 +530,7 @@ def render_readme(d: dict) -> str:
         before, rest = readme.split(start, 1)
         _, after = rest.split(end, 1)
         readme = before + start + "\n" + cards + "\n" + end + after
-    readme = __import__("re").sub(
+    readme = re.sub(
         r"Last generated: \S+", f"Last generated: {d['generated']}", readme
     )
     return readme
