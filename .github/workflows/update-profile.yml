@@ -1,0 +1,50 @@
+name: Update profile cards
+
+# Regenerates the four SVG cards from live GitHub API data so the profile
+# README always reflects the current pfp, projects, languages and contributions.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # daily at 03:17 UTC
+  workflow_dispatch:       # manual trigger from the Actions tab
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate_profile.py"
+      - ".github/workflows/update-profile.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Regenerate cards from live GitHub data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/generate_profile.py
+
+      - name: Commit changes
+        run: |
+          git config user.name "Achref Ferjani"
+          git config user.email "cy1ingachref@gmail.com"
+          if git diff --quiet; then
+            echo "No changes to commit"
+          else
+            git add README.md neofetch.svg projects.svg languages.svg gitlog.svg
+            git commit -m "chore: sync profile cards with live GitHub data"
+            git push
+          fi
